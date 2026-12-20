@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LinkedIn Publisher</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">in</span>
+          <div class="brand-text">
+            <span class="brand-title">LinkedIn Publisher</span>
+            <span id="connection-pill" class="status-pill disconnected">Not connected</span>
+          </div>
+        </div>
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="compose" role="tab" aria-selected="true">Compose</button>
+          <button class="tab" data-tab="library" role="tab" aria-selected="false">
+            Drafts &amp; History <span id="library-count" class="badge-count">0</span>
+          </button>
+          <button class="tab" data-tab="settings" role="tab" aria-selected="false">Settings</button>
+        </nav>
+      </header>
+
+      <div id="banner" class="banner hidden" role="status"></div>
+
+      <!-- COMPOSE TAB -->
+      <main id="panel-compose" class="panel active">
+        <div class="compose-grid">
+          <section class="card editor-card">
+            <div class="editor-header">
+              <div class="author-mini">
+                <div id="editor-avatar" class="avatar">LI</div>
+                <div>
+                  <div id="editor-author-name" class="author-name">Connect LinkedIn</div>
+                  <div class="editor-controls-inline">
+                    <select id="visibility-select" class="select-sm" aria-label="Post visibility">
+                      <option value="PUBLIC">Anyone (Public)</option>
+                      <option value="CONNECTIONS">Connections only</option>
+                    </select>
+                    <label class="checkbox-inline">
+                      <input type="checkbox" id="disable-reshare" />
+                      <span>Disable reshare</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div id="char-counter" class="char-counter">0 / 3,000</div>
+            </div>
+
+            <textarea
+              id="commentary-input"
+              class="post-textarea"
+              rows="8"
+              maxlength="3000"
+              placeholder="What do you want to talk about? Share insights, launches, or updates..."
+            ></textarea>
+
+            <div class="attachment-bar">
+              <span class="attachment-label">Attachment:</span>
+              <div class="segmented" role="group" aria-label="Attachment type">
+                <button type="button" class="seg-btn active" data-attach="none">None</button>
+                <button type="button" class="seg-btn" data-attach="image">Image</button>
+                <button type="button" class="seg-btn" data-attach="article">Link / Article</button>
+              </div>
+            </div>
+
+            <div id="attach-image-box" class="attach-box hidden">
+              <div class="file-row">
+                <label class="btn btn-secondary file-btn">
+                  Choose Image
+                  <input id="image-file-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                </label>
+                <span id="image-file-name" class="muted-text">PNG, JPG, GIF, or WebP (max 8 MB)</span>
+                <button type="button" id="clear-image-btn" class="btn btn-ghost hidden">Remove</button>
+              </div>
+              <input
+                id="image-alt-input"
+                type="text"
+                class="text-input"
+                placeholder="Alt text for accessibility (optional)"
+              />
+            </div>
+
+            <div id="attach-article-box" class="attach-box hidden">
+              <input
+                id="article-url-input"
+                type="url"
+                class="text-input"
+                placeholder="https://example.com/your-article"
+              />
+              <input
+                id="article-title-input"
+                type="text"
+                class="text-input"
+                placeholder="Article title (optional)"
+              />
+              <input
+                id="article-desc-input"
+                type="text"
+                class="text-input"
+                placeholder="Short description (optional)"
+              />
+            </div>
+
+            <div class="editor-footer">
+              <div class="footer-left">
+                <button type="button" id="save-draft-btn" class="btn btn-secondary">Save Draft</button>
+                <button type="button" id="new-post-btn" class="btn btn-ghost">Clear</button>
+                <button type="button" id="ask-ai-btn" class="btn btn-ghost hidden">Ask AI to Polish</button>
+              </div>
+              <button type="button" id="publish-btn" class="btn btn-primary">
+                Publish to LinkedIn
+              </button>
+            </div>
+          </section>
+
+          <section class="card preview-card">
+            <div class="preview-label">Live Feed Preview</div>
+            <article class="li-post">
+              <div class="li-post-head">
+                <div id="preview-avatar" class="avatar avatar-lg">LI</div>
+                <div class="li-post-meta">
+                  <div id="preview-author-name" class="li-author">Your LinkedIn Profile</div>
+                  <div class="li-sub">
+                    <span id="preview-visibility">Anyone</span> · Just now
+                  </div>
+                </div>
+              </div>
+              <div id="preview-body" class="li-body empty">
+                Your LinkedIn post preview will appear here as you type...
+              </div>
+              <div id="preview-image-wrap" class="li-media hidden">
+                <img id="preview-image" alt="Post attachment preview" />
+              </div>
+              <div id="preview-article-wrap" class="li-article hidden">
+                <div id="preview-article-title" class="li-article-title"></div>
+                <div id="preview-article-desc" class="li-article-desc"></div>
+                <div id="preview-article-url" class="li-article-url"></div>
+              </div>
+              <div class="li-actions-bar" aria-hidden="true">
+                <span>Like</span>
+                <span>Comment</span>
+                <span id="preview-reshare-action">Repost</span>
+                <span>Send</span>
+              </div>
+            </article>
+          </section>
+        </div>
+      </main>
+
+      <!-- LIBRARY TAB -->
+      <main id="panel-library" class="panel">
+        <div class="library-grid">
+          <section class="card">
+            <div class="section-head">
+              <h2>Saved Drafts</h2>
+              <span id="drafts-count-label" class="muted-text">0 drafts</span>
+            </div>
+            <div id="drafts-list" class="item-list"></div>
+          </section>
+          <section class="card">
+            <div class="section-head">
+              <h2>Published Posts</h2>
+              <span id="history-count-label" class="muted-text">0 posts</span>
+            </div>
+            <div id="history-list" class="item-list"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- SETTINGS TAB -->
+      <main id="panel-settings" class="panel">
+        <div class="settings-grid">
+          <section class="card">
+            <div class="section-head">
+              <h2>Connection Status</h2>
+              <button type="button" id="disconnect-btn" class="btn btn-danger hidden">Disconnect</button>
+            </div>
+            <div id="settings-profile-card" class="profile-summary">
+              Not connected. Add a LinkedIn Access Token or configure OAuth 2.0 below.
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <h2>Quick Connect: Access Token</h2>
+            </div>
+            <p class="help-text">
+              Fastest setup: in the <strong>LinkedIn Developer Portal</strong>, enable
+              <em>Share on LinkedIn</em> and <em>Sign In with LinkedIn using OpenID Connect</em>,
+              generate a token with <code>openid</code>, <code>profile</code>, and
+              <code>w_member_social</code> scopes, and paste it here.
+            </p>
+            <div class="form-stack">
+              <label class="field">
+                <span>Access Token</span>
+                <input
+                  id="token-input"
+                  type="password"
+                  class="text-input"
+                  placeholder="AQV..."
+                  autocomplete="off"
+                />
+              </label>
+              <div class="form-row">
+                <label class="field">
+                  <span>Manual Person URN (optional)</span>
+                  <input
+                    id="urn-input"
+                    type="text"
+                    class="text-input"
+                    placeholder="urn:li:person:abc123"
+                  />
+                </label>
+                <label class="field">
+                  <span>LinkedIn-Version</span>
+                  <input
+                    id="api-version-input"
+                    type="text"
+                    class="text-input"
+                    placeholder="202601"
+                  />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="button" id="save-token-btn" class="btn btn-primary">
+                  Save &amp; Verify Token
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <h2>OAuth 2.0 Sign-In</h2>
+            </div>
+            <p class="help-text">
+              Add <code id="redirect-uri-code">http://localhost:3847/callback</code> to your LinkedIn
+              app's <em>Authorized redirect URLs</em>, then enter your Client ID and Client Secret to
+              sign in directly in your browser.
+            </p>
+            <div class="form-stack">
+              <div class="form-row">
+                <label class="field">
+                  <span>Client ID</span>
+                  <input id="client-id-input" type="text" class="text-input" placeholder="77..." />
+                </label>
+                <label class="field">
+                  <span>Client Secret</span>
+                  <input
+                    id="client-secret-input"
+                    type="password"
+                    class="text-input"
+                    placeholder="Enter secret"
+                    autocomplete="off"
+                  />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="button" id="start-oauth-btn" class="btn btn-secondary">
+                  Connect with LinkedIn OAuth
+                </button>
+                <button type="button" id="refresh-status-btn" class="btn btn-ghost">
+                  Refresh Status
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
